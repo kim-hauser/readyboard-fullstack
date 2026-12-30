@@ -66,8 +66,26 @@ function ChangeImport() {
     setError('')
     setSuccessMessage('')
 
+    /* importedCount tracks successful imports.
+       duplicates stores skipped CHG numbers.
+       seenIds tracks CHG numbers already encountered in the CSV.
+     */
+
+    let importedCount = 0
+    const duplicates = []
+    const seenIds = new Set()
+
     try {
       for (const change of changes) {
+        const id = String(change.id ?? '').trim().toUpperCase()
+
+        if (seenIds.has(id)) {
+          duplicates.push(id)
+          continue
+        }
+
+        seenIds.add(id)
+
         const owner = owners.find(
           (owner) => owner.name === change.owner
         )
@@ -93,7 +111,7 @@ function ChangeImport() {
         }
 
         const changeData = {
-          id: change.id,
+          id: id,
           title: change.title,
           description: change.description,
 
@@ -113,15 +131,39 @@ function ChangeImport() {
           riskScore: riskScores[change.risk],
         }
 
-        await createChange(changeData)
+        // This allows ReadyBoard to skip duplicates already in MySQL without interrupting the rest of the import.
+        try {
+          await createChange(changeData)
+          importedCount++
+        } catch (error) {
+          if (error.status === 409) {
+            duplicates.push(id)
+            continue
+          }
+
+          throw error
+        }
       }
 
-      setSuccessMessage(
-        `${changes.length} changes imported successfully.`
-      )
+      if (importedCount > 0) {
+        setSuccessMessage(
+            `${importedCount} change${importedCount === 1 ? '' : 's'} imported successfully.`
+          )
+        }
+
+      if (duplicates.length > 0) {
+        setError(
+            `${duplicates.length} duplicate change${duplicates.length === 1 ? '' : 's'} skipped: ${duplicates.join(', ')}`
+        )
+      }
     } catch (error) {
-      console.error('Import failed:', error)
-      setError(error.message)
+      let message = `Import stopped after ${importedCount} successful import${importedCount === 1 ? '' : 's'}. ${error.message}`
+
+      if (duplicates.length > 0) {
+        message += ` ${duplicates.length} duplicate change${duplicates.length === 1 ? '' : 's'} skipped: ${duplicates.join(', ')}`
+      }
+
+      setError(message)
     }
   }
 
@@ -153,7 +195,11 @@ return (
       </button>
     </div>
 
-    {error && <p>{error}</p>}
+    {error && (
+        <div className="error-message" role="alert">
+          {error}
+        </div>
+    )}
 
     {changes.length > 0 && (
       <div className="import-preview">
@@ -175,8 +221,8 @@ return (
           </thead>
 
           <tbody>
-            {changes.map((change) => (
-              <tr key={change.id}>
+            {changes.map((change, index) => (
+              <tr key={index}>
                 <td>{change.id}</td>
                 <td>{change.title}</td>
                 <td>{change.description}</td>

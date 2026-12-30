@@ -24,6 +24,8 @@ export default function EditChange() {
 
   const [successMessage, setSuccessMessage] = useState('')
 
+  const [errorMessage, setErrorMessage] = useState('')
+
   const [formData, setFormData] = useState({
     id: '',
     title: '',
@@ -101,38 +103,40 @@ export default function EditChange() {
   }
 
   async function handleSubmit(event) {
-    event.preventDefault()
+      event.preventDefault()
 
-    const changeData = {
-        id: formData.id,
-        title: formData.title,
-        description: formData.description,
+      setErrorMessage('')
+      setSuccessMessage('')
 
-        owner: formData.ownerId
-          ? { id: formData.ownerId }
-          : null,
+      const changeData = {
+          id: formData.id,
+          title: formData.title,
+          description: formData.description,
 
-        assignmentGroup: formData.assignmentGroupId
-          ? { id: formData.assignmentGroupId }
-          : null, 
+          owner: formData.ownerId
+              ? {id: formData.ownerId}
+              : null,
 
-        readinessStatus: formData.readinessStatusId
-          ? { id: formData.readinessStatusId }
-          : null,
+          assignmentGroup: formData.assignmentGroupId
+              ? {id: formData.assignmentGroupId}
+              : null,
 
-        risk: formData.risk,
-        riskScore: riskScores[formData.risk],
-    }
+          readinessStatus: formData.readinessStatusId
+              ? {id: formData.readinessStatusId}
+              : null,
 
-  try {
-     await updateChange(id, changeData)
+          risk: formData.risk,
+          riskScore: riskScores[formData.risk],
+      }
 
-     setSuccessMessage('Change edited successfully.')
-   } catch (error) {
-     console.error('Error updating change:', error)
-   }
- }
+      try {
+          await updateChange(id, changeData)
 
+          setSuccessMessage('Change edited successfully.')
+      } catch (error) {
+          setErrorMessage(error.message)
+      }
+  }
   return (
     <main className="change-form-page">
       <section className="change-form-card">
@@ -143,6 +147,13 @@ export default function EditChange() {
               ✓ {successMessage}
             </div>
           )}
+
+          {errorMessage && (
+              <div className="error-message" role="alert">
+                  {errorMessage}
+              </div>
+          )}
+
           <ChangeForm
             formData={formData}
             onChange={handleChange}

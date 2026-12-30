@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 public class Change {
 
     @Id
-    @Column(length = 20)
+    @Column(length = 20, nullable = false, updatable = false)
     private String id;
 
     @Column(length = 200)

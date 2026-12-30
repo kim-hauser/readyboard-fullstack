@@ -45,7 +45,7 @@ export async function getChangeByIdRaw(id) {
   }
 
   return response.json()
-}
+  }
 
 // POST (Create) Change
 export async function createChange(changeData) {
@@ -57,12 +57,20 @@ export async function createChange(changeData) {
     body: JSON.stringify(changeData),
   })
 
+  //Conditional for change conflict (HTTP 409) -- if a change already exists or if a change cannot be created.
   if (!response.ok) {
-    throw new Error('Failed to create change')
-  }
+    const error = new Error(
+        response.status === 409
+            ? `Change ${changeData.id} already exists.`
+            : 'Failed to create change.'
+    )
 
+    error.status = response.status
+    throw error
+  }
   return response.json()
 }
+
 
 // PUT (Edit/Update) Change
 export async function updateChange(id, changeData) {
@@ -75,7 +83,19 @@ export async function updateChange(id, changeData) {
   })
 
   if (!response.ok) {
-    throw new Error('Failed to update change')
+    let message = 'Failed to update change.'
+
+    if (response.status === 400) {
+      message = 'Invalid change data or ID modification.'
+    } else if (response.status === 404) {
+      message = `Change ${id} was not found.`
+    } else if (response.status === 409) {
+      message = `Change ${changeData.id} already exists.`
+    }
+
+    const error = new Error(message)
+    error.status = response.status
+    throw error
   }
 
   return response.json()
@@ -90,5 +110,5 @@ export async function deleteChange(id) {
 
   if (!response.ok) {
     throw new Error('Failed to delete change')
+    }
   }
-}
