@@ -22,6 +22,7 @@ export default function ChangeForm({
           value={formData.id}
           onChange={onChange}
           disabled={disableId}
+          maxLength={20}
           required
         />
       </div>

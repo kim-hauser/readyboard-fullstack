@@ -19,6 +19,8 @@ export default function CreateChange() {
 
   const [successMessage, setSuccessMessage] = useState('')
 
+  const [errorMessage, setErrorMessage] = useState('')
+
   const [formData, setFormData] = useState({
     id: '',
     title: '',
@@ -77,8 +79,12 @@ export default function CreateChange() {
           : value,
   }))
 }
+
   async function handleSubmit(event) {
     event.preventDefault()
+
+    setErrorMessage('')
+    setSuccessMessage('')
 
     const changeData = {
         id: formData.id,
@@ -106,7 +112,7 @@ export default function CreateChange() {
 
      setSuccessMessage('Change created successfully.')
    } catch (error) {
-     console.error('Error creating change:', error)
+     setErrorMessage(error.message)
    }
  }
 
@@ -119,6 +125,12 @@ export default function CreateChange() {
             <div className="success-message" role="status">
               ✓ {successMessage}
             </div>
+          )}
+
+          {errorMessage && (
+              <div className="error-message" role="alert">
+                  {errorMessage}
+              </div>
           )}
 
         <ChangeForm
